@@ -1,0 +1,323 @@
+{
+  "name": "FrotaLead Ops - Prospeccao B2B Frotas Pesadas (Piloto 20 Empresas)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "node-sticky-seguranca",
+      "name": "Nota Fronteira Seguranca",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40],
+      "parameters": {
+        "content": "## FRONTEIRA DE SEGURANCA — FROTALEAD OPS\n- ZERO nos de envio automatico (sem e-mail, WhatsApp, SMTP ou LinkedIn).\n- Todas as credenciais usam variaveis de ambiente ($env.*) da propria conta.\n- Saida gravada exclusivamente em planilha com status AGUARDANDO_APROVACAO_HUMANA.\n- Guardrail LGPD remove CPF, celular PF e e-mail pessoal automaticamente."
+      }
+    },
+    {
+      "id": "node-manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [160, 300],
+      "parameters": {}
+    },
+    {
+      "id": "node-sheets-input",
+      "name": "Ler Lista 20 Empresas (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [380, 300],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEETS_SPREADSHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Entrada_20_Empresas"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-sanitizar-cnpj",
+      "name": "Sanitizar CNPJ e Blocklist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300],
+      "parameters": {
+        "jsCode": "const pesos1 = [5,4,3,2,9,8,7,6,5,4,3,2];\nconst pesos2 = [6,5,4,3,2,9,8,7,6,5,4,3,2];\nfunction calcDV(base, pesos) {\n  const soma = base.split('').reduce((acc, d, i) => acc + Number(d) * pesos[i], 0);\n  const resto = soma % 11;\n  return resto < 2 ? '0' : String(11 - resto);\n}\nfunction validarCNPJ(raw) {\n  const d = String(raw || '').replace(/\\D/g, '');\n  if (d.length !== 14 || /^(\\d)\\1+$/.test(d)) return false;\n  const dv1 = calcDV(d.slice(0, 12), pesos1);\n  const dv2 = calcDV(d.slice(0, 12) + dv1, pesos2);\n  return d.slice(12) === dv1 + dv2;\n}\nconst vistos = new Set();\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const cnpj = String(j.cnpj || '').replace(/\\D/g, '');\n  if (!cnpj || vistos.has(cnpj)) continue;\n  vistos.add(cnpj);\n  const emBlocklist = String(j.em_blocklist || 'false').toLowerCase() === 'true';\n  const cnpjValido = validarCNPJ(cnpj);\n  out.push({\n    json: {\n      cnpj,\n      nome_informado: String(j.nome_informado || '').trim(),\n      em_blocklist: emBlocklist,\n      cnpj_valido: cnpjValido,\n      elegivel_consulta: !emBlocklist && cnpjValido,\n      sinais_manuais: j.sinais_json ? JSON.parse(j.sinais_json) : [],\n      site_oficial_verificado: String(j.site_oficial_verificado || '').trim(),\n      pagina_corporativa_verificada: String(j.pagina_corporativa_verificada || '').trim()\n    }\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "node-gate-entrada",
+      "name": "Gate Blocklist e CNPJ Valido",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [820, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-elegivel-consulta",
+              "leftValue": "={{ $json.elegivel_consulta }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node-split-batches",
+      "name": "Split Em Lotes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1040, 220],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "node-wait-rate-limit",
+      "name": "Aguardar Rate Limit",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1260, 220],
+      "parameters": {
+        "amount": "={{ Number($env.N8N_RATE_LIMIT_MS || 1200) / 1000 }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "node-brasilapi",
+      "name": "Consultar BrasilAPI (CNPJ)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 220],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CNPJ_API_PRIMARY_URL }}/{{ $json.cnpj }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "node-receitaws",
+      "name": "Fallback ReceitaWS (CNPJ)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 420],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2500,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CNPJ_API_FALLBACK_URL }}/{{ $('Split Em Lotes').item.json.cnpj }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "node-motor-scoring",
+      "name": "Motor Scoring Deterministico 0-10",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1740, 280],
+      "parameters": {
+        "jsCode": "const ALTA = ['4930','4211','4212','4213','4221','4222','4292','4299','4313','3811','3812','0810','0710','7719','7732'];\nconst MEDIA = ['4639','4649','4671','4679','5211','5212','0111','0115','1011','2330'];\nconst SOCIAIS = ['instagram.com','facebook.com','tiktok.com','twitter.com','x.com'];\nconst threshold = Number($env.SCORING_THRESHOLD_LLM || 7);\nconst base = $('Split Em Lotes').item.json;\nconst raw = $input.first().json || {};\nconst isBrasilApi = Boolean(raw.razao_social);\nconst isReceitaWs = Boolean(raw.nome && raw.status !== 'ERROR');\nif (!isBrasilApi && !isReceitaWs) {\n  return [{ json: { cnpj: base.cnpj, razao_social: base.nome_informado, status_processamento: 'REVISAO_MANUAL_API', score_total: 0, elegivel_llm: false, status_envio: 'NAO_APLICAVEL', justificativa_auditavel: 'Falha nas APIs publicas (sem alucinacao).', fontes_urls: [] } }];\n}\nconst razao = isBrasilApi ? raw.razao_social : raw.nome;\nconst fantasia = isBrasilApi ? (raw.nome_fantasia || '') : (raw.fantasia || '');\nconst situacao = String(isBrasilApi ? raw.descricao_situacao_cadastral : raw.situacao || '').toUpperCase().trim();\nconst fonteApi = isBrasilApi ? 'BrasilAPI' : 'ReceitaWS';\nconst fonteUrl = isBrasilApi ? `${$env.CNPJ_API_PRIMARY_URL}/${base.cnpj}` : `${$env.CNPJ_API_FALLBACK_URL}/${base.cnpj}`;\nif (situacao !== 'ATIVA') {\n  return [{ json: { cnpj: base.cnpj, razao_social: razao, nome_fantasia: fantasia, situacao_cadastral: situacao, status_processamento: 'BLOQUEADO_INATIVA', score_total: 0, elegivel_llm: false, status_envio: 'NAO_APLICAVEL', fonte_api: fonteApi, fontes_urls: [fonteUrl], justificativa_auditavel: `Trava de seguranca: situacao ${situacao} diferente de ATIVA.` } }];\n}\nconst cnaePri = String(isBrasilApi ? raw.cnae_fiscal : ((raw.atividade_principal || [{}])[0].code || '')).replace(/\\D/g, '');\nconst cnaesSec = (isBrasilApi ? (raw.cnaes_secundarios || []).map(x => String(x.codigo || '').replace(/\\D/g, '')) : (raw.atividades_secundarias || []).map(x => String(x.code || '').replace(/\\D/g, '')));\nlet pCnae = 0;\nif (ALTA.some(p => cnaePri.startsWith(p))) pCnae = 3.0;\nelse if (MEDIA.some(p => cnaePri.startsWith(p)) || cnaesSec.some(s => ALTA.some(p => s.startsWith(p)))) pCnae = 1.5;\nconst porte = String(raw.porte || '').toUpperCase();\nconst capRaw = isBrasilApi ? Number(raw.capital_social || 0) : Number(String(raw.capital_social || '0').replace(/\\./g,'').replace(',','.'));\nlet pPorte = 0;\nif (porte.includes('DEMAIS') || porte.includes('MEDIO') || porte.includes('GRANDE') || capRaw >= 1000000) pPorte = 2.0;\nelse if (porte.includes('EPP') || capRaw >= 100000) pPorte = 1.0;\nconst dtStr = isBrasilApi ? raw.data_inicio_atividade : raw.abertura;\nconst dt = dtStr && dtStr.includes('/') ? new Date(dtStr.split('/').reverse().join('-')) : new Date(dtStr || '2026-01-01');\nconst anos = (Date.now() - dt.getTime()) / (1000 * 60 * 60 * 24 * 365.25);\nconst pMat = anos >= 5 ? 1.0 : (anos >= 2 ? 0.5 : 0.0);\nconst sinaisValidos = (base.sinais_manuais || []).filter(s => s.verificado && /^https?:\\/\\/.+\\..+/.test(s.url_fonte || ''));\nconst pSinais = Math.min(2, new Set(sinaisValidos.map(s => s.url_fonte)).size) * 1.5;\nconst site = base.site_oficial_verificado || '';\nconst pagCorp = base.pagina_corporativa_verificada || '';\nlet pDig = 0;\nif (/^https?:\\/\\/.+\\..+/.test(site) && !SOCIAIS.some(d => site.toLowerCase().includes(d))) pDig = 1.0;\nelse if (/^https?:\\/\\/.+\\..+/.test(pagCorp)) pDig = 0.5;\nconst score = Math.round(Math.min(10, pCnae + pPorte + pMat + pSinais + pDig) * 10) / 10;\nconst elegivel = score > threshold;\nreturn [{ json: { cnpj: base.cnpj, razao_social: razao, nome_fantasia: fantasia, uf: String(raw.uf || ''), municipio: String(raw.municipio || ''), situacao_cadastral: situacao, porte, capital_social: capRaw, cnae_principal: cnaePri, score_total: score, elegivel_llm: elegivel, status_processamento: elegivel ? 'QUALIFICADO_AGUARDANDO_REVISAO' : (score >= 5 ? 'PRIORIDADE_MEDIA' : 'BAIXA_ADERENCIA'), status_envio: elegivel ? 'AGUARDANDO_APROVACAO_HUMANA' : 'NAO_APLICAVEL', fonte_api: fonteApi, sinais_verificados: sinaisValidos.slice(0,2), fontes_urls: [fonteUrl, ...sinaisValidos.slice(0,2).map(s => s.url_fonte)], justificativa_auditavel: `CNAE(+${pCnae}); Porte/Cap(+${pPorte}); Maturidade(+${pMat}); Sinais(+${pSinais}); Digital(+${pDig}).` } }];"
+      }
+    },
+    {
+      "id": "node-gate-llm",
+      "name": "Gate Custo LLM (score > 7)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1960, 280],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-elegivel-llm",
+              "leftValue": "={{ $json.elegivel_llm }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "node-llm-rascunho",
+      "name": "Gerar Rascunho Estruturado (LLM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2180, 180],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LLM_BASE_URL }}/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.LLM_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.LLM_MODEL, temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'Voce e um analista comercial B2B factual. Nunca invente fatos nem colete dados pessoais (LGPD). Responda SOMENTE JSON com chaves assunto e rascunho.' }, { role: 'user', content: `Escreva rascunho curto (max 450 chars) sobre terceirizacao de frotas pesadas para ${$json.razao_social} (${$json.municipio}/${$json.uf}), CNAE ${$json.cnae_principal}, porte ${$json.porte}. Sinais verificados: ${JSON.stringify($json.sinais_verificados || [])}` } ] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "node-guardrail-lgpd",
+      "name": "Guardrail LGPD e Trava Aprovacao",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2420, 280],
+      "parameters": {
+        "jsCode": "const rxCnpj = /\\b\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}\\b/g;\nconst rxCpf = /(?<!\\d)\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}(?!\\d)/g;\nconst rxCel = /(?<!\\d)(?:\\+?55\\s?)?\\(?\\d{2}\\)?\\s?9\\d{4}-?\\d{4}(?!\\d)/g;\nconst rxEmailPF = /\\b[\\w.+-]+@(?:gmail\\.com|hotmail\\.com|outlook\\.com|yahoo\\.com(?:\\.br)?|icloud\\.com|uol\\.com\\.br|bol\\.com\\.br|live\\.com)\\b/gi;\nfunction sanitizar(texto) {\n  if (!texto) return { limpo: '', bloqueado: false };\n  const guardados = [];\n  let s = String(texto).replace(rxCnpj, (m) => { const t = `__CNPJ_${guardados.length}__`; guardados.push([t, m]); return t; });\n  let bloqueado = false;\n  for (const rx of [rxCpf, rxCel, rxEmailPF]) {\n    if (rx.test(s)) { bloqueado = true; rx.lastIndex = 0; s = s.replace(rx, '[REMOVIDO_LGPD]'); }\n  }\n  for (const [t, m] of guardados) s = s.replace(t, m);\n  return { limpo: s, bloqueado };\n}\nconst scored = $('Motor Scoring Deterministico 0-10').item.json;\nlet assunto = '';\nlet rascunho = '';\nconst incoming = $input.first().json || {};\nif (scored.elegivel_llm && incoming.choices && incoming.choices[0]) {\n  const parsed = JSON.parse(incoming.choices[0].message.content || '{}');\n  assunto = parsed.assunto || '';\n  rascunho = parsed.rascunho || '';\n}\nconst sA = sanitizar(assunto);\nconst sR = sanitizar(rascunho);\nconst sJ = sanitizar(scored.justificativa_auditavel);\nreturn [{\n  json: {\n    ...scored,\n    assunto_rascunho: sA.limpo,\n    rascunho_abordagem: sR.limpo,\n    justificativa_auditavel: sJ.limpo,\n    alerta_lgpd: (sA.bloqueado || sR.bloqueado || sJ.bloqueado) ? 'PII_BLOQUEADA' : 'OK_SOMENTE_PJ',\n    status_envio: scored.elegivel_llm ? 'AGUARDANDO_APROVACAO_HUMANA' : 'NAO_APLICAVEL',\n    fontes_urls: (scored.fontes_urls || []).join(' | ')\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-sheets-output",
+      "name": "Gravar Planilha Resultados",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2660, 280],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEETS_SPREADSHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Resultados_20_Empresas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["cnpj"]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Ler Lista 20 Empresas (Google Sheets)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ler Lista 20 Empresas (Google Sheets)": {
+      "main": [
+        [{ "node": "Sanitizar CNPJ e Blocklist", "type": "main", "index": 0 }]
+      ]
+    },
+    "Sanitizar CNPJ e Blocklist": {
+      "main": [
+        [{ "node": "Gate Blocklist e CNPJ Valido", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gate Blocklist e CNPJ Valido": {
+      "main": [
+        [{ "node": "Split Em Lotes", "type": "main", "index": 0 }],
+        [{ "node": "Gravar Planilha Resultados", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split Em Lotes": {
+      "main": [
+        [{ "node": "Aguardar Rate Limit", "type": "main", "index": 0 }]
+      ]
+    },
+    "Aguardar Rate Limit": {
+      "main": [
+        [{ "node": "Consultar BrasilAPI (CNPJ)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Consultar BrasilAPI (CNPJ)": {
+      "main": [
+        [{ "node": "Motor Scoring Deterministico 0-10", "type": "main", "index": 0 }],
+        [{ "node": "Fallback ReceitaWS (CNPJ)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fallback ReceitaWS (CNPJ)": {
+      "main": [
+        [{ "node": "Motor Scoring Deterministico 0-10", "type": "main", "index": 0 }],
+        [{ "node": "Motor Scoring Deterministico 0-10", "type": "main", "index": 0 }]
+      ]
+    },
+    "Motor Scoring Deterministico 0-10": {
+      "main": [
+        [{ "node": "Gate Custo LLM (score > 7)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gate Custo LLM (score > 7)": {
+      "main": [
+        [{ "node": "Gerar Rascunho Estruturado (LLM)", "type": "main", "index": 0 }],
+        [{ "node": "Guardrail LGPD e Trava Aprovacao", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gerar Rascunho Estruturado (LLM)": {
+      "main": [
+        [{ "node": "Guardrail LGPD e Trava Aprovacao", "type": "main", "index": 0 }]
+      ]
+    },
+    "Guardrail LGPD e Trava Aprovacao": {
+      "main": [
+        [{ "node": "Gravar Planilha Resultados", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gravar Planilha Resultados": {
+      "main": [
+        [{ "node": "Split Em Lotes", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "project": "FrotaLead Ops",
+    "version": "1.0.0"
+  }
+}

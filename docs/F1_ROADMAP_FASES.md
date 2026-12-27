@@ -35,7 +35,7 @@ flowchart LR
   4. `Estimativa_Custos_API`
 - **Portão de saída:** `ruff check` limpo + suíte `pytest` cobrindo validação de DV, blocklist, trava de inativa (`score = 0`), teto `10,0`, regra *"sem fonte = 0"*, gate `score > 7,0` e bloqueio LGPD.
 
-### `F3` — Workflows Exportáveis (`n8n` + `Make`) e Testes de Segurança ⏳
+### `F3` — Workflows Exportáveis (`n8n` + `Make`) e Testes de Segurança ✅
 - `F3.1` Workflow executável `workflows/n8n/prospeccao_b2b_frotas_n8n.json` (rate limit, retry, fallback, gate `> 7,0`, saída segura em planilha, zero chaves).
 - `F3.2` Blueprint equivalente `workflows/make/prospeccao_b2b_frotas_make_blueprint.json` + mapa de configuração.
 - `F3.3` Prompts estruturados (`prompts/rascunho_abordagem_b2b.md`) e `.env.example`.
@@ -62,6 +62,6 @@ flowchart LR
 | :--- | :--- | :--- |
 | **F1** | Documentação de arquitetura, grafo, scoring, custos, LGPD e roadmap | ✅ Concluída |
 | **F2** | Motor Python + enriquecimento de 20 empresas + planilha 4 abas | ✅ Concluída |
-| **F3** | `n8n` `.json` + `Make` blueprint + prompts + testes de segurança | ⏳ Pendente |
+| **F3** | `n8n` `.json` + `Make` blueprint + prompts + testes de segurança | ✅ Concluída |
 | **F4** | Recomendações consultivas V2 + painel HTML do piloto | ⏳ Pendente |
 | **F5** | Guia handover + capa `1280×769` + CI verde + auditoria independente | ⏳ Pendente |
