@@ -12,7 +12,7 @@ O piloto comprovou que **separar fatos determinísticos da geração de linguage
 | **Travadas automaticamente** | **`3`** *(2 inativas + 1 blocklist)* | Zero risco de abordar empresa baixada, inapta ou cliente atual |
 | **Economia de chamadas de IA** | **`55,0%`** *(9 em vez de 20)* | Escala com custo marginal mínimo |
 | **Custo estimado de tokens no piloto** | **R\$ 0,045** | Viável mesmo para lotes semanais recorrentes |
-| **Score médio das empresas ativas** | **`7,12 / 10`** | Separação clara entre quentes (`7,5–10,0`) e mornas (`5,0–7,0`) |
+| **Score médio das empresas ativas** | **`7,12 / 10`** | Separação clara entre `9` quentes (`8,0–10,0`), `5` mornas (`5,5–7,0`) e `3` baixa aderência (`1,5–4,0`) |
 | **Exposição de dados pessoais (LGPD)** | **`0` vazamentos** | Todos os rascunhos em `AGUARDANDO_APROVACAO_HUMANA` |
 
 ---

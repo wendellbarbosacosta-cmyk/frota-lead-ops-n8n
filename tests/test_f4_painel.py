@@ -38,3 +38,12 @@ def test_gerar_painel_e_graficos(tmp_path: Path) -> None:
         with Image.open(caminho) as img:
             w, h = img.size
             assert w >= 1800 and h >= 900
+
+
+def test_capa_portfolio_dimensoes_exatas() -> None:
+    capa = ROOT / "outputs/capa_frota_lead_ops_1280x769.png"
+    assert capa.exists()
+    assert capa.stat().st_size > 20_000
+    with Image.open(capa) as img:
+        assert img.size == (1280, 769)
+        assert img.mode == "RGB"
