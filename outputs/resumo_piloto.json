@@ -1,0 +1,19 @@
+{
+  "modo_execucao": "demo",
+  "data_referencia": "2026-12-27",
+  "total_empresas_entrada": 20,
+  "total_processadas": 20,
+  "duplicadas_removidas": 0,
+  "quentes_acima_7": 9,
+  "mornas_5_a_7": 5,
+  "baixa_aderencia": 3,
+  "bloqueadas_inativas": 2,
+  "bloqueadas_blocklist": 1,
+  "revisao_manual_api": 0,
+  "chamadas_api_cnpj": 19,
+  "chamadas_llm": 9,
+  "economia_llm_percentual": 55.0,
+  "registros_pii_bloqueada": 0,
+  "custo_estimado_piloto_brl": 0.045,
+  "score_medio_ativas": 7.12
+}
