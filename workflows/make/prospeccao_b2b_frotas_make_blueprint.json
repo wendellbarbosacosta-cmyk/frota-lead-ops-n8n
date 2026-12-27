@@ -1,0 +1,176 @@
+{
+  "name": "FrotaLead Ops — Blueprint Make (Prospeccao B2B Frotas Pesadas)",
+  "active": false,
+  "metadata": {
+    "version": 1,
+    "instant": false,
+    "project": "FrotaLead Ops",
+    "safety": "ZERO modulos de envio automatico; saida exclusiva em planilha com AGUARDANDO_APROVACAO_HUMANA",
+    "placeholders_required": [
+      "SEU_SPREADSHEET_ID",
+      "SUA_LLM_API_KEY",
+      "SEU_LLM_MODEL"
+    ]
+  },
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "label": "Ler Lista 20 Empresas (Entrada_20_Empresas)"
+      },
+      "parameters": {
+        "spreadsheetId": "{{SEU_SPREADSHEET_ID}}",
+        "sheetId": "Entrada_20_Empresas",
+        "filter": "em_blocklist != true"
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:FunctionSleep",
+      "version": 1,
+      "metadata": {
+        "designer": { "x": 260, "y": 0 },
+        "label": "Rate Limit (1.2s)"
+      },
+      "parameters": {
+        "duration": 2
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "metadata": {
+        "designer": { "x": 520, "y": 0 },
+        "label": "Consultar BrasilAPI CNPJ"
+      },
+      "mapper": {
+        "url": "https://brasilapi.com.br/api/cnpj/v1/{{replace(1.cnpj; \"\\D\"; \"\")}}",
+        "method": "get",
+        "parseResponse": true
+      },
+      "onerror": [
+        {
+          "id": 4,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "metadata": {
+            "designer": { "x": 520, "y": 200 },
+            "label": "Fallback ReceitaWS CNPJ"
+          },
+          "mapper": {
+            "url": "https://receitaws.com.br/v1/cnpj/{{replace(1.cnpj; \"\\D\"; \"\")}}",
+            "method": "get",
+            "parseResponse": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "module": "util:SetVariables",
+      "version": 1,
+      "metadata": {
+        "designer": { "x": 780, "y": 0 },
+        "label": "Motor Scoring Deterministico (0-10)"
+      },
+      "mapper": {
+        "variables": [
+          { "name": "situacao", "value": "{{upper(ifempty(3.data.descricao_situacao_cadastral; 4.data.situacao))}}" },
+          { "name": "cnae_principal", "value": "{{ifempty(3.data.cnae_fiscal; 4.data.atividade_principal[1].code)}}" },
+          { "name": "score_total", "value": "Calcular conforme docs/F1_MATRIZ_SCORING_CUSTOS.md (0 se != ATIVA; sem fonte = 0)" },
+          { "name": "elegivel_llm", "value": "{{if(situacao = \"ATIVA\" & score_total > 7; true; false)}}" }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "metadata": {
+        "designer": { "x": 1040, "y": 0 },
+        "label": "Gate Custo LLM (score > 7)"
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 7,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "filter": {
+                "name": "Apenas ATIVA e score > 7",
+                "conditions": [[{ "a": "{{5.elegivel_llm}}", "o": "equal:boolean", "b": true }]]
+              },
+              "metadata": {
+                "designer": { "x": 1300, "y": -100 },
+                "label": "Gerar Rascunho Estruturado (LLM)"
+              },
+              "mapper": {
+                "url": "https://api.openai.com/v1/chat/completions",
+                "method": "post",
+                "headers": [
+                  { "name": "Authorization", "value": "Bearer {{SUA_LLM_API_KEY}}" },
+                  { "name": "Content-Type", "value": "application/json" }
+                ],
+                "body": "{\"model\":\"{{SEU_LLM_MODEL}}\",\"temperature\":0.2,\"response_format\":{\"type\":\"json_object\"},\"messages\":[{\"role\":\"system\",\"content\":\"Analista B2B factual. Nao invente fatos nem dados pessoais.\"},{\"role\":\"user\",\"content\":\"Rascunho curto (max 450 chars) usando apenas fatos verificados.\"}]}"
+              }
+            },
+            {
+              "id": 8,
+              "module": "util:SetVariables",
+              "version": 1,
+              "metadata": {
+                "designer": { "x": 1560, "y": -100 },
+                "label": "Guardrail LGPD ([REMOVIDO_LGPD]) + Trava Humana"
+              },
+              "mapper": {
+                "variables": [
+                  { "name": "status_envio", "value": "AGUARDANDO_APROVACAO_HUMANA" },
+                  { "name": "alerta_lgpd", "value": "Validar regex CPF/celular/email pessoal -> [REMOVIDO_LGPD]" }
+                ]
+              }
+            },
+            {
+              "id": 9,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "metadata": {
+                "designer": { "x": 1820, "y": -100 },
+                "label": "Gravar Rascunhos_Aprovacao_Humana"
+              },
+              "parameters": {
+                "spreadsheetId": "{{SEU_SPREADSHEET_ID}}",
+                "sheetId": "Rascunhos_Aprovacao_Humana"
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 10,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "filter": {
+                "name": "Score <= 7 ou Inativa (Skip LLM)",
+                "conditions": [[{ "a": "{{5.elegivel_llm}}", "o": "equal:boolean", "b": false }]]
+              },
+              "metadata": {
+                "designer": { "x": 1300, "y": 120 },
+                "label": "Gravar Resultados_20_Empresas (NAO_APLICAVEL)"
+              },
+              "parameters": {
+                "spreadsheetId": "{{SEU_SPREADSHEET_ID}}",
+                "sheetId": "Resultados_20_Empresas"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

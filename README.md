@@ -20,12 +20,14 @@ Equipes comerciais B2B perdem horas pesquisando CNPJs manualmente em múltiplas 
 5. **Trava física anti-envio e guardrail LGPD:** bloqueio automático de CPF, celulares e e-mails pessoais; **zero nós de envio** no fluxo (`n8n` e `Make`); saída gravada em planilha com status `AGUARDANDO_APROVACAO_HUMANA`.
 6. **Entrega sem dependência de credenciais:** arquivos exportáveis (`.json` do **n8n** + blueprint do **Make**) parametrizados via variáveis de ambiente (`.env.example`).
 
-## Documentação da Fase 1 (`F1`)
+## Documentação e artefatos
 
 - [F1 — Arquitetura e Grafo de Dependências](docs/F1_ARQUITETURA_GRAFO.md)
 - [F1 — Matriz de Scoring (0–10) e Estimativa de Custos](docs/F1_MATRIZ_SCORING_CUSTOS.md)
 - [F1 — Governança, LGPD e Segurança](docs/F1_GOVERNANCA_LGPD_SEGURANCA.md)
 - [F1 — Roadmap de Fases e Portões de Verificação](docs/F1_ROADMAP_FASES.md)
+- [F3 — Guia de Workflows (`n8n` & `Make`)](workflows/README_WORKFLOWS.md) · [`.env.example`](.env.example)
+- [Prompts versionados](prompts/rascunho_abordagem_b2b.md) · [Curadoria de sinais](prompts/enriquecimento_sinais_frota.md)
 
 ## Status das fases
 
@@ -33,7 +35,7 @@ Equipes comerciais B2B perdem horas pesquisando CNPJs manualmente em múltiplas 
 | :--- | :--- | :--- |
 | **F1** | Arquitetura em grafo, contratos de dados, scoring `0–10`, custos, LGPD e roadmap | ✅ Concluída |
 | **F2** | Motor Python/Pydantic, enriquecimento de 20 empresas (snapshot demo + modo live com fallback), planilha 4 abas e `pytest` | ✅ Concluída |
-| **F3** | Workflows exportáveis (`n8n` + blueprint `Make`), prompts, `.env.example` e testes de segurança | ⏳ Pendente |
+| **F3** | Workflows exportáveis (`n8n` + blueprint `Make`), prompts, `.env.example` e testes de segurança | ✅ Concluída |
 | **F4** | Documento consultivo de melhorias (V2) e painel HTML executivo do piloto | ⏳ Pendente |
 | **F5** | Guia de handover (15 min), capa `1280×769`, CI verde e auditoria independente final | ⏳ Pendente |
 
