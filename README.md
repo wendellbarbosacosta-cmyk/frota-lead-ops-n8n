@@ -32,7 +32,7 @@ Equipes comerciais B2B perdem horas pesquisando CNPJs manualmente em múltiplas 
 | Fase | Escopo | Status |
 | :--- | :--- | :--- |
 | **F1** | Arquitetura em grafo, contratos de dados, scoring `0–10`, custos, LGPD e roadmap | ✅ Concluída |
-| **F2** | Motor Python/Pydantic, enriquecimento real de 20 empresas públicas, planilha 4 abas e `pytest` | ⏳ Pendente |
+| **F2** | Motor Python/Pydantic, enriquecimento de 20 empresas (snapshot demo + modo live com fallback), planilha 4 abas e `pytest` | ✅ Concluída |
 | **F3** | Workflows exportáveis (`n8n` + blueprint `Make`), prompts, `.env.example` e testes de segurança | ⏳ Pendente |
 | **F4** | Documento consultivo de melhorias (V2) e painel HTML executivo do piloto | ⏳ Pendente |
 | **F5** | Guia de handover (15 min), capa `1280×769`, CI verde e auditoria independente final | ⏳ Pendente |

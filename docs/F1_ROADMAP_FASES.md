@@ -25,7 +25,7 @@ flowchart LR
 - `F1.4` Governança LGPD, 3 travas anti-envio, entrega *zero lock-in* e respostas consultivas (`docs/F1_GOVERNANCA_LGPD_SEGURANCA.md`).
 - **Portão de saída:** 0 links relativos quebrados, 0 vazamentos de privacidade/termos proibidos, Mermaid válido, PR #1 revisado e mergeado em `main`.
 
-### `F2` — Motor Determinístico e Piloto Real de 20 Empresas ⏳
+### `F2` — Motor Determinístico e Piloto Real de 20 Empresas ✅
 - `F2.1` Estrutura Python (`pyproject.toml`, `requirements.txt`, `src/models.py` Pydantic v2, `src/scoring.py`, `src/lgpd_guard.py`).
 - `F2.2` Cliente HTTP com fallback (`BrasilAPI` → `ReceitaWS`) e cache local para consultar **20 CNPJs públicos de demonstração** (empresas de transporte, construção, agro/logística e casos de controle inativos/baixa aderência para provar que o filtro funciona).
 - `F2.3` Gerador da planilha final (`outputs/piloto_20_empresas.xlsx` + CSVs `utf-8-sig`) com 4 abas:
@@ -61,7 +61,7 @@ flowchart LR
 | Fase | Entregável Principal | Status |
 | :--- | :--- | :--- |
 | **F1** | Documentação de arquitetura, grafo, scoring, custos, LGPD e roadmap | ✅ Concluída |
-| **F2** | Motor Python + enriquecimento de 20 empresas + planilha 4 abas | ⏳ Pendente |
+| **F2** | Motor Python + enriquecimento de 20 empresas + planilha 4 abas | ✅ Concluída |
 | **F3** | `n8n` `.json` + `Make` blueprint + prompts + testes de segurança | ⏳ Pendente |
 | **F4** | Recomendações consultivas V2 + painel HTML do piloto | ⏳ Pendente |
 | **F5** | Guia handover + capa `1280×769` + CI verde + auditoria independente | ⏳ Pendente |
