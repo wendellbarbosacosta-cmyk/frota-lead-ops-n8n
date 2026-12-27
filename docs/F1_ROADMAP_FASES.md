@@ -47,7 +47,7 @@ flowchart LR
 - `F4.2` Painel executivo HTML estático (`outputs/painel_piloto_frotas.html`) com KPIs e gráficos do lote de 20 empresas.
 - **Portão de saída:** **inspeção visual real** via navegador/screenshot (`proof-first`) corrigindo qualquer sobreposição ou corte antes do merge.
 
-### `F5` — Handover (15 min), Capa `1280×769`, CI e Auditor Independente ⏳
+### `F5` — Handover (15 min), Capa `1280×769`, CI e Auditor Independente ✅
 - `F5.1` Guia prático de operação/importação e checklist de exclusão segura (`docs/GUIA_HANDOVER_OPERACAO.md`).
 - `F5.2` Capa de portfólio em `1280×769` RGB inspecionada visualmente (`outputs/capa_frota_lead_ops_1280x769.png`).
 - `F5.3` Workflow `.github/workflows/ci.yml` (`ruff` + `pytest` + auditoria do workflow `n8n`).
@@ -64,4 +64,4 @@ flowchart LR
 | **F2** | Motor Python + enriquecimento de 20 empresas + planilha 4 abas | ✅ Concluída |
 | **F3** | `n8n` `.json` + `Make` blueprint + prompts + testes de segurança | ✅ Concluída |
 | **F4** | Recomendações consultivas V2 + painel HTML do piloto | ✅ Concluída |
-| **F5** | Guia handover + capa `1280×769` + CI verde + auditoria independente | ⏳ Pendente |
+| **F5** | Guia handover + capa `1280×769` + CI verde + auditoria independente | ✅ Concluída |

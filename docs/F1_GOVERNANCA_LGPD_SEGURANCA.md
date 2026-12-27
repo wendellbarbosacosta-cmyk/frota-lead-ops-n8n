@@ -35,7 +35,7 @@ Antes de gravar qualquer linha na planilha final, uma etapa determinística varr
 
 ## 3. Entrega sem dependência de credenciais (*zero lock-in*)
 
-- Todos os fluxos são exportados com **placeholders parametrizados** (`{{ $env.CNPJ_API_URL }}`, `{{ $env.LLM_API_KEY }}`, credencial nativa do Google Sheets selecionada pelo contratante).
+- Todos os fluxos são exportados com **placeholders parametrizados** (`{{ $env.CNPJ_API_PRIMARY_URL }}`, `{{ $env.CNPJ_API_FALLBACK_URL }}`, `{{ $env.LLM_API_KEY }}`, credencial nativa do Google Sheets selecionada pelo contratante).
 - Acompanham um arquivo **`.env.example`** documentando cada variável necessária, sem nenhum valor real.
 - Durante a entrega (handover guiado em 15 minutos), o contratante importa o `.json` na **própria conta** `n8n`/`Make`, conecta suas próprias chaves e testa a execução ponta a ponta.
 - **Checklist pós-entrega (exclusão de cópias de trabalho):**
