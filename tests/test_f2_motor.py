@@ -251,7 +251,7 @@ def test_pipeline_e2e_20_empresas(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("termo", ["praf", "bacharelado", "99688", "011.383", "3.457"])
 def test_higiene_privacidade_repositorio(termo: str) -> None:
-    extensoes = {".md", ".py", ".csv", ".json", ".toml", ".txt"}
+    extensoes = {".md", ".py", ".csv", ".json", ".toml", ".txt", ".html"}
     for arq in ROOT.rglob("*"):
         if ".git" in arq.parts or ".pytest_cache" in arq.parts or ".ruff_cache" in arq.parts:
             continue
