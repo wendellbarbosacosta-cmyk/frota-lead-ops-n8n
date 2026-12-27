@@ -42,7 +42,7 @@ flowchart LR
 - `F3.4` Testes automatizados de segurança (`tests/test_workflow_security.py`) que validam JSONs e **falham o CI** se houver nó de envio automático ou credencial embutida.
 - **Portão de saída:** JSON válido, `pytest` 100% verde, zero nós proibidos e zero segredos.
 
-### `F4` — Melhorias Consultivas (V2) e Painel Executivo do Piloto ⏳
+### `F4` — Melhorias Consultivas (V2) e Painel Executivo do Piloto ✅
 - `F4.1` Documento `docs/RECOMENDACOES_MELHORIAS_V2.md` em formato consultivo (blocklist, cache 90 dias, sinais públicos RNTRC/PNCP/vagas D-E, fila de aprovação em 1 clique com log e métricas de custo por lead qualificado).
 - `F4.2` Painel executivo HTML estático (`outputs/painel_piloto_frotas.html`) com KPIs e gráficos do lote de 20 empresas.
 - **Portão de saída:** **inspeção visual real** via navegador/screenshot (`proof-first`) corrigindo qualquer sobreposição ou corte antes do merge.
@@ -63,5 +63,5 @@ flowchart LR
 | **F1** | Documentação de arquitetura, grafo, scoring, custos, LGPD e roadmap | ✅ Concluída |
 | **F2** | Motor Python + enriquecimento de 20 empresas + planilha 4 abas | ✅ Concluída |
 | **F3** | `n8n` `.json` + `Make` blueprint + prompts + testes de segurança | ✅ Concluída |
-| **F4** | Recomendações consultivas V2 + painel HTML do piloto | ⏳ Pendente |
+| **F4** | Recomendações consultivas V2 + painel HTML do piloto | ✅ Concluída |
 | **F5** | Guia handover + capa `1280×769` + CI verde + auditoria independente | ⏳ Pendente |

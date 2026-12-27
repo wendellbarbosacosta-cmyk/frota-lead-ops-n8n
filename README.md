@@ -28,6 +28,7 @@ Equipes comerciais B2B perdem horas pesquisando CNPJs manualmente em múltiplas 
 - [F1 — Roadmap de Fases e Portões de Verificação](docs/F1_ROADMAP_FASES.md)
 - [F3 — Guia de Workflows (`n8n` & `Make`)](workflows/README_WORKFLOWS.md) · [`.env.example`](.env.example)
 - [Prompts versionados](prompts/rascunho_abordagem_b2b.md) · [Curadoria de sinais](prompts/enriquecimento_sinais_frota.md)
+- [F4 — Recomendações Consultivas V2](docs/RECOMENDACOES_MELHORIAS_V2.md) · [Painel Executivo HTML](outputs/painel_piloto_frotas.html)
 
 ## Status das fases
 
@@ -36,7 +37,7 @@ Equipes comerciais B2B perdem horas pesquisando CNPJs manualmente em múltiplas 
 | **F1** | Arquitetura em grafo, contratos de dados, scoring `0–10`, custos, LGPD e roadmap | ✅ Concluída |
 | **F2** | Motor Python/Pydantic, enriquecimento de 20 empresas (snapshot demo + modo live com fallback), planilha 4 abas e `pytest` | ✅ Concluída |
 | **F3** | Workflows exportáveis (`n8n` + blueprint `Make`), prompts, `.env.example` e testes de segurança | ✅ Concluída |
-| **F4** | Documento consultivo de melhorias (V2) e painel HTML executivo do piloto | ⏳ Pendente |
+| **F4** | Documento consultivo de melhorias (V2) e painel HTML executivo do piloto | ✅ Concluída |
 | **F5** | Guia de handover (15 min), capa `1280×769`, CI verde e auditoria independente final | ⏳ Pendente |
 
 ## Aviso de portfólio e dados
